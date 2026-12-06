@@ -22,10 +22,13 @@ function SocialIcon({ name }: { name: string }) {
 
 type Status = { type: 'success' | 'error'; message: string } | null
 
+const CONTACT_ENDPOINT: string = import.meta.env.VITE_CONTACT_ENDPOINT ?? '/api/contact'
+
 export default function Contact() {
   const [status, setStatus] = useState<Status>(null)
+  const [sending, setSending] = useState(false)
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const form = event.currentTarget
     const data = new FormData(form)
@@ -38,11 +41,31 @@ export default function Contact() {
       return
     }
 
-    const subject = encodeURIComponent(`Portfolio inquiry from ${name}`)
-    const body = encodeURIComponent(`${message}\n\n— ${name} (${email})`)
-    window.location.href = `mailto:${PROFILE.email}?subject=${subject}&body=${body}`
-    setStatus({ type: 'success', message: 'Opening your email app with the message ready to send.' })
-    form.reset()
+    setSending(true)
+    setStatus(null)
+
+    try {
+      const response = await fetch(CONTACT_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, message }),
+      })
+      const result = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null
+
+      if (!response.ok || !result?.ok) {
+        throw new Error(result?.error ?? 'The message could not be delivered.')
+      }
+
+      setStatus({ type: 'success', message: 'Message delivered successfully. I will get back to you soon!' })
+      form.reset()
+    } catch (error) {
+      setStatus({
+        type: 'error',
+        message: error instanceof Error ? error.message : 'Something went wrong. Please email me directly.',
+      })
+    } finally {
+      setSending(false)
+    }
   }
 
   return (
@@ -54,7 +77,7 @@ export default function Contact() {
               eyebrow="Contact"
               title={
                 <>
-                  Let&apos;s build something <span className="text-gradient-brand">electric.</span>
+                  Let&apos;s build something <span className="text-gradient-brand">Great</span>
                 </>
               }
               description="Have a project in mind, a role to fill, or just want to talk shop? Drop me a line."
@@ -114,7 +137,7 @@ export default function Contact() {
               <div>
                 <h3 className="font-display text-xl font-semibold text-ink">Send a message</h3>
                 <p className="mt-1 text-xs text-ink-faint">
-                  This opens your email app with everything pre-filled.
+                  Delivered straight to my Telegram.
                 </p>
               </div>
 
@@ -156,9 +179,10 @@ export default function Contact() {
 
               <button
                 type="submit"
-                className="btn-electric inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold"
+                disabled={sending}
+                className="btn-electric inline-flex w-full items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
               >
-                Send Message
+                {sending ? 'Sending...' : 'Send Message'}
                 <Send className="h-4 w-4" />
               </button>
 

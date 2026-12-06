@@ -112,7 +112,7 @@ export default function Hero({ onOpenCV }: { onOpenCV: () => void }) {
               </span>
               <span className="inline-flex items-center gap-2">
                 <Sparkles className="h-3.5 w-3.5 text-accent-bright" />
-                MERN · 3D · Clean Energy
+                MERN developer
               </span>
             </div>
           </Reveal>
